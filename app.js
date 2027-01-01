@@ -1,0 +1,29 @@
+const missions=[
+{group:"Fé e fundamentos",name:"Conversar com Deus por 2 minutos",time:"2 min",difficulty:"Fácil",xp:10},
+{group:"Fé e fundamentos",name:"Ler um pequeno trecho da Bíblia",time:"5–10 min",difficulty:"Fácil",xp:10},
+{group:"Fé e fundamentos",name:"Praticar a gratidão",time:"2–3 min",difficulty:"Fácil",xp:10},
+{group:"Leitura",name:"Ler 10 páginas do livro",time:"15–25 min",difficulty:"Normal",xp:20},
+{group:"Desenvolvimento físico",name:"Completar o treino planejado",time:"30–60 min",difficulty:"Cansativa",xp:50},
+{group:"Desenvolvimento físico",name:"Jogar basquete",time:"15–20 min",difficulty:"Normal",xp:20},
+{group:"Desenvolvimento físico",name:"Praticar coordenação e equilíbrio",time:"5–10 min",difficulty:"Fácil",xp:10},
+{group:"Conhecimento",name:"Estudar um assunto novo",time:"20–30 min",difficulty:"Trabalhosa",xp:35},
+{group:"Conhecimento",name:"Pesquisar algo ligado aos meus interesses",time:"15–25 min",difficulty:"Normal",xp:20},
+{group:"Conhecimento",name:"Aprender algo aplicável a um projeto",time:"20–40 min",difficulty:"Trabalhosa",xp:35},
+{group:"Criatividade e projetos",name:"Animar pelo menos 15 frames",time:"20–45 min",difficulty:"Trabalhosa",xp:35},
+{group:"Criatividade e projetos",name:"Desenvolver código",time:"20–45 min",difficulty:"Trabalhosa",xp:35},
+{group:"Criatividade e projetos",name:"Tentar desenhar alguma coisa",time:"10–20 min",difficulty:"Normal",xp:20},
+{group:"Criatividade e projetos",name:"Experimentar uma técnica nova",time:"10–20 min",difficulty:"Normal",xp:20}
+];
+const leisure=["Hunter x Hunter","Bleach","Chainsaw Man","Gachiakuta","Terminar Death Note","Terminar One Punch Man","Terminar Bocchi the Rock!","Terminar The Quintessential Quintuplets"];
+const ranks=[["BRONZE",0,9],["PRATA",10,19],["OURO",20,34],["DIAMANTE",35,54],["MESTRE",55,69],["CANDIDATO A LENDA",70,89],["LENDA",90,Infinity]];
+const today=()=>{const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,"0"),String(d.getDate()).padStart(2,"0")].join("-")};
+function read(){try{return JSON.parse(localStorage.getItem("symphony"))||{xp:0,done:{},date:today(),name:""}}catch(e){return {xp:0,done:{},date:today(),name:""}}}
+let data=read();if(data.date!==today()){data.date=today();data.done={};write()}
+function write(){localStorage.setItem("symphony",JSON.stringify(data))}
+function level(){return Math.floor(data.xp/100)}
+function rank(){const l=level();return ranks.find(r=>l>=r[1]&&l<=r[2])||ranks[6]}
+function updateHeader(){const l=level(),r=rank(),within=data.xp%100;const a=document.getElementById("level"),b=document.getElementById("xp"),c=document.getElementById("bar"),n=document.getElementById("next"),done=document.getElementById("completed");if(a)a.textContent=l;if(b)b.textContent=data.xp;if(c)c.style.width=within+"%";if(n)n.textContent=within+" / 100 XP para o próximo nível · "+r[0];if(done){const count=missions.filter(m=>data.done[m.name]).length;done.textContent=count+"/"+missions.length}}
+function renderMissions(){const root=document.getElementById("mission-list");if(!root)return;[...new Set(missions.map(m=>m.group))].forEach(g=>{const section=document.createElement("section");section.className="mission";const h=document.createElement("h2");h.textContent=g;section.append(h);missions.filter(m=>m.group===g).forEach(m=>{const label=document.createElement("label");label.className="task"+(data.done[m.name]?" done":"");const input=document.createElement("input");input.type="checkbox";input.checked=!!data.done[m.name];input.disabled=input.checked;input.addEventListener("change",()=>{if(!input.checked)return;data.done[m.name]=true;data.xp+=m.xp;write();renderMissions();updateHeader()});const main=document.createElement("span");main.className="task-main";const title=document.createElement("span");title.className="task-title";title.textContent=m.name;const meta=document.createElement("div");meta.className="task-meta";meta.textContent=m.time;main.append(title,meta);const diff=document.createElement("span");diff.className="pill "+({"Fácil":"easy","Normal":"normal","Trabalhosa":"work","Cansativa":"tiring"}[m.difficulty]);diff.textContent=m.difficulty;const xp=document.createElement("span");xp.className="xp";xp.textContent="+"+m.xp+" XP";label.append(input,main,diff,xp);section.append(label)});root.append(section)});const lr=document.getElementById("leisure-list");if(lr)leisure.forEach(x=>{const p=document.createElement("p");p.className="task-title";p.textContent="◦ "+x;lr.append(p)});updateHeader()}
+function renderRank(){const r=rank(),l=level(),within=data.xp%100;const name=document.getElementById("rank-name");if(!name)return;name.textContent=r[0];document.getElementById("rank-level").textContent="NÍVEL "+l;document.getElementById("rank-xp").textContent=data.xp+" XP acumulados";document.getElementById("rank-bar").style.width=within+"%";document.getElementById("rank-next").textContent=within+" / 100 XP para o próximo nível";const list=document.getElementById("rank-list");ranks.forEach(x=>{const row=document.createElement("div");row.className="rank-row"+(x[0]===r[0]?" current":"");const a=document.createElement("span");a.textContent=x[0];const b=document.createElement("span");b.textContent=x[1]+"–"+(x[2]===Infinity?"∞":x[2]);row.append(a,b);list.append(row)})}
+const input=document.getElementById("display-name");if(input){input.value=data.name||"";document.getElementById("save-name").onclick=()=>{data.name=input.value.trim();write();document.getElementById("save-msg").textContent="Preferência salva."};document.getElementById("reset-data").onclick=()=>{if(confirm("Apagar todo o XP e o progresso?")){data={xp:0,done:{},date:today(),name:data.name};write();location.reload()}}}
+renderMissions();renderRank();setInterval(()=>{if(data.date!==today()){data.date=today();data.done={};write();location.reload()}},30000);
